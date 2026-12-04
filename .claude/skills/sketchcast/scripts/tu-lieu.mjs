@@ -3,9 +3,10 @@
 //   videos/<dir>/tu-lieu/anh/      images in order (01.png, 02.jpg, ...; natural sort by file name)
 //   videos/<dir>/tu-lieu/*.mp3     the full voice-over (mp3, wav, m4a, aac, ogg or flac)
 //   videos/<dir>/tu-lieu/*.srt     the subtitles of that voice (timings decide when each image appears)
+//   videos/<dir>/tu-lieu/loi-thoai.txt  optional: the voice script, one paragraph per image (mtc / mtm style)
 //   videos/<dir>/tu-lieu/ghep-anh.txt   optional: "<image file> <subtitle number it starts at>" per line
 // Settings: <channel>/cai-dat.json ("dang_video": "long" | "short", effect, captions, music...); --short / --long override.
-// Images <-> subtitles: ghep-anh.txt if present; else as many images as subtitle lines = one image per line;
+// Images <-> voice: ghep-anh.txt if present; else loi-thoai.txt (each paragraph found in the SRT words); else as many images as subtitle lines = one image per line;
 // else the images are spread evenly over the voice, each change snapped to the start of a subtitle line.
 // Steps: scaffold the project (new-project.mjs) -> convert the voice, images (+ ink strokes for the drawing effect)
 // -> script.json / scenes.json / words.json -> compose.mjs -> hyperframes render -> master.mjs -> renders/<name>.mp4
@@ -86,41 +87,96 @@ const audioDur = probe(voiceOut);
 say(`giọng đọc: ${audioDur.toFixed(1)} giây (${(audioDur / 60).toFixed(1)} phút) · ${cues.length} dòng phụ đề`);
 if (cues.at(-1).start > audioDur + 1) say(`CHÚ Ý: phụ đề kéo dài tới ${cues.at(-1).start.toFixed(1)} s, dài hơn giọng đọc: kiểm tra lại file .srt có đúng của file giọng này không`);
 
-// ---------- which image starts at which subtitle ----------
+// ---------- every spoken word of the SRT, with an estimated time ----------
+// (each subtitle line's duration is spread over its words by length)
+const toks = (line) => line.split(/\s+/).filter((t) => /[\p{L}\p{N}]/u.test(t));
+const norm = (t) => t.toLowerCase().normalize("NFC").replace(/[^\p{L}\p{N}]/gu, "");
+const ST = [];
+cues.forEach((c, ci) => {
+  const t = toks(c.text), tot = t.reduce((a, x) => a + x.length + 1, 0) || 1;
+  let acc = 0;
+  for (const x of t) {
+    const s = c.start + ((c.end - c.start) * acc) / tot; acc += x.length + 1;
+    ST.push({ s, e: c.start + ((c.end - c.start) * acc) / tot, t: x, n: norm(x), ci });
+  }
+});
+
+// ---------- when does each image start (seconds) ----------
 const N = images.length, M = cues.length;
-let startCue; // startCue[k] = index of the first subtitle line of image k
-const mapFile = path.join(src, "ghep-anh.txt");
+let starts; // starts[k] = second at which image k appears (starts[0] = 0)
+const mapFile = path.join(src, "ghep-anh.txt"), scriptFile = path.join(src, "loi-thoai.txt");
 if (fs.existsSync(mapFile)) {
   const map = {};
   for (const ln of fs.readFileSync(mapFile, "utf8").replace(/^﻿/, "").split(/\r?\n/)) {
     const m = ln.trim().match(/^(.+?)\s+(\d+)$/);
     if (m) map[m[1].trim().toLowerCase()] = Number(m[2]) - 1;
   }
-  startCue = images.map((f, k) => {
+  const sc = images.map((f, k) => {
     const v = map[f.toLowerCase()] ?? map[path.parse(f).name.toLowerCase()] ?? map[String(k + 1)];
     if (v == null) fail(`ghep-anh.txt chưa có dòng cho ảnh "${f}" (ví dụ: ${f} 12)`);
     if (v < 0 || v >= M) fail(`ghep-anh.txt: ảnh "${f}" bắt đầu ở câu ${v + 1}, nhưng phụ đề chỉ có ${M} câu`);
     return v;
   });
-  for (let k = 1; k < N; k++) if (startCue[k] <= startCue[k - 1]) fail(`ghep-anh.txt: ảnh "${images[k]}" phải bắt đầu ở câu sau ảnh "${images[k - 1]}"`);
-  startCue[0] = 0;
+  for (let k = 1; k < N; k++) if (sc[k] <= sc[k - 1]) fail(`ghep-anh.txt: ảnh "${images[k]}" phải bắt đầu ở câu sau ảnh "${images[k - 1]}"`);
+  starts = sc.map((v) => cues[v].start);
   say("ghép ảnh: theo ghep-anh.txt");
+} else if (fs.existsSync(scriptFile)) {
+  // the voice script, one paragraph per image (as mtc / mtm write it): find where each paragraph starts in the SRT
+  const raw = fs.readFileSync(scriptFile, "utf8").replace(/^﻿/, "").replace(/\r/g, "");
+  const skip = (l) => /^\s*(voice\s*script|voicescript|image\s*prompts?|lời thoại|loi thoai)\s*:?\s*$/i.test(l) || /^\s*©/.test(l);
+  const blocks = raw.split(/\n\s*\n/).map((b) => b.split("\n").filter((l) => l.trim() && !skip(l)));
+  // blank-line separated paragraphs that wrap over several lines -> one paragraph per block; else one per line
+  let paras = blocks.some((b) => b.length > 1) && raw.includes("\n\n") ? blocks.map((b) => b.join(" ")) : blocks.flat();
+  paras = paras.map((p) => p.replace(/\s+/g, " ").trim()).filter((p) => toks(p).length);
+  if (paras.length !== N) fail(`loi-thoai.txt có ${paras.length} đoạn nhưng có ${N} ảnh: mỗi đoạn lời thoại phải có đúng một ảnh (mỗi đoạn một dòng, hoặc cách nhau một dòng trống)`);
+  // greedy alignment of the script words to the SRT words: exact next word, else a two-word match a little further on
+  const PT = paras.flatMap((p, pi) => toks(p).map((t) => ({ n: norm(t), pi })));
+  const at = new Array(PT.length).fill(null);
+  let j = 0, miss = 0;
+  for (let i = 0; i < PT.length && j < ST.length; i++) {
+    const w = PT[i].n, w2 = PT[i + 1]?.n;
+    if (ST[j].n === w) { at[i] = j++; miss = 0; continue; }
+    const reach = miss > 6 ? 400 : 40; // lost for a while: look further ahead to resync
+    let hit = -1;
+    for (let k = 1; k <= reach && j + k < ST.length; k++) if (ST[j + k].n === w && (!w2 || ST[j + k + 1]?.n === w2)) { hit = j + k; break; }
+    if (hit >= 0) { at[i] = hit; j = hit + 1; miss = 0; } else miss++;
+  }
+  const matched = at.filter((x) => x != null).length;
+  say(`ghép ảnh: theo loi-thoai.txt (${N} đoạn, khớp ${Math.round((matched / PT.length) * 100)}% chữ với phụ đề)`);
+  if (matched / PT.length < 0.6) say("CHÚ Ý: lời thoại và phụ đề khớp ít, có thể file srt không phải của lời thoại này: xem kỹ chỗ đổi ảnh");
+  // a paragraph starts at its first matched word (back-dated by the unmatched words before it); none matched -> interpolate
+  starts = paras.map((_, pi) => {
+    const idx = PT.findIndex((x, i) => x.pi === pi && at[i] != null);
+    if (idx < 0) return null;
+    const first = PT.findIndex((x) => x.pi === pi), before = idx - first;
+    return Math.max(0, ST[at[idx]].s - before * 0.28);
+  });
+  for (let k = 0; k < N; k++) if (starts[k] == null) {
+    const a = starts.slice(0, k).findLast((x) => x != null) ?? 0, bi = starts.findIndex((x, i) => i > k && x != null);
+    const b = bi > 0 ? starts[bi] : audioDur, gapN = (bi > 0 ? bi : N) - k + 1;
+    starts[k] = a + (b - a) / gapN;
+    say(`CHÚ Ý: đoạn ${k + 1} không tìm thấy trong phụ đề, ảnh ${images[k]} được đặt ước chừng ở giây ${starts[k].toFixed(1)}`);
+  }
+  for (let k = 1; k < N; k++) starts[k] = Math.max(starts[k], starts[k - 1] + 0.8);
+  paras.forEach((p, k) => k < 4 || k >= N - 2 ? say(`  ảnh ${images[k]} ${starts[k].toFixed(1)}s  ${p.slice(0, 60)}`) : k === 4 && say("  ..."));
 } else if (N === M) {
-  startCue = images.map((_, k) => k);
+  starts = cues.map((c) => c.start);
   say("ghép ảnh: mỗi ảnh một dòng phụ đề (số ảnh = số dòng)");
 } else if (N > M) {
-  fail(`có ${N} ảnh nhưng chỉ ${M} dòng phụ đề: bớt ảnh, hoặc viết ghep-anh.txt`);
+  fail(`có ${N} ảnh nhưng chỉ ${M} dòng phụ đề: bớt ảnh, hoặc thêm loi-thoai.txt / ghep-anh.txt`);
 } else {
   // spread evenly over the voice, snapping each change to the nearest subtitle start
-  startCue = [0];
+  const sc = [0];
   for (let k = 1; k < N; k++) {
-    const target = (k * audioDur) / N, lo = startCue[k - 1] + 1, hi = M - (N - k);
+    const target = (k * audioDur) / N, lo = sc[k - 1] + 1, hi = M - (N - k);
     let best = lo;
-    for (let j = lo; j <= hi; j++) if (Math.abs(cues[j].start - target) < Math.abs(cues[best].start - target)) best = j;
-    startCue.push(best);
+    for (let jj = lo; jj <= hi; jj++) if (Math.abs(cues[jj].start - target) < Math.abs(cues[best].start - target)) best = jj;
+    sc.push(best);
   }
-  say(`ghép ảnh: tự chia đều ${N} ảnh cho ${M} dòng phụ đề (muốn tự chọn thì viết tu-lieu/ghep-anh.txt)`);
+  starts = sc.map((v) => cues[v].start);
+  say(`ghép ảnh: tự chia đều ${N} ảnh cho ${M} dòng phụ đề (muốn khớp đúng từng đoạn thì thêm tu-lieu/loi-thoai.txt)`);
 }
+starts[0] = 0;
 
 // ---------- images (+ ink strokes for the drawing effect) ----------
 const EFFECT = { ve: "draw", "vẽ": "draw", draw: "draw", hien: "fade", "hiện": "fade", fade: "fade", bat: "pop", "bật": "pop", pop: "pop" }[String(SET.hieu_ung_anh).toLowerCase()] || "draw";
@@ -161,25 +217,14 @@ for (const [k, f] of images.entries()) {
 fs.writeFileSync(indexFile, JSON.stringify(index, null, 1));
 
 // ---------- script.json, words.json, scenes.json ----------
-const toks = (line) => line.split(/\s+/).filter((t) => /[\p{L}\p{N}]/u.test(t));
 const sceneList = [], words = {}, scenesL = {};
 for (let k = 0; k < N; k++) {
-  const c0 = startCue[k], c1 = k + 1 < N ? startCue[k + 1] : M;
-  const from = k === 0 ? 0 : Math.min(cues[c0].start, audioDur - 0.5);
-  const to = k + 1 < N ? Math.min(cues[c1].start, audioDur) : audioDur;
-  const mine = cues.slice(c0, c1);
-  const text = mine.map((c) => c.text).join(" ").trim();
-  // word timings: spread each subtitle line's duration over its words (by length); relative to the scene start
-  const ws = [];
-  for (const c of mine) {
-    const t = toks(c.text), tot = t.reduce((a, x) => a + x.length + 1, 0) || 1;
-    let acc = 0;
-    for (const x of t) {
-      const s = c.start + ((c.end - c.start) * acc) / tot; acc += x.length + 1;
-      const e = c.start + ((c.end - c.start) * acc) / tot;
-      ws.push([+(s - from).toFixed(3), +(e - from).toFixed(3), x]);
-    }
-  }
+  const from = k === 0 ? 0 : Math.min(starts[k], audioDur - 0.5);
+  const to = k + 1 < N ? Math.min(starts[k + 1], audioDur) : audioDur;
+  // the words spoken while this image is on screen (times relative to the scene start)
+  const mine = ST.filter((w) => w.s >= from - 1e-6 && (k + 1 === N || w.s < to - 1e-6));
+  const text = mine.map((w) => w.t).join(" ");
+  const ws = mine.map((w) => [+(w.s - from).toFixed(3), +(w.e - from).toFixed(3), w.t]);
   const sid = `s${k + 1}`, dur = Math.max(0.5, to - from);
   sceneList.push({ id: sid, text, from: +from.toFixed(3), to: +Math.max(to, from + 0.5).toFixed(3), image: images[k] });
   words[`vo-${k + 1}`] = { dur: +dur.toFixed(3), words: ws };

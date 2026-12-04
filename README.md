@@ -27,7 +27,7 @@ Chữ trên hình do code viết nên luôn đúng dấu tiếng Việt. AI khô
 
 ## Làm video từ tư liệu có sẵn (không tốn credit)
 
-Đã có sẵn **thư mục ảnh + một file giọng đọc đầy đủ + file phụ đề .srt**? Để `"che_do": "tu-lieu"` trong [`cai-dat.json`](cai-dat.json) (mặc định), rồi nói với Claude: *"Làm video từ tư liệu trong D:\video\bai-1"*. Ảnh đổi theo lời đọc (khớp theo phụ đề), có hiệu ứng nét vẽ, phụ đề, nhạc nền.
+Đã có sẵn **thư mục ảnh + một file giọng đọc đầy đủ + file phụ đề .srt**? Để `"che_do": "tu-lieu"` trong [`cai-dat.json`](cai-dat.json) (mặc định), rồi nói với Claude: *"Làm video từ tư liệu trong D:\video\bai-1"*. Thêm `loi-thoai.txt` (mỗi đoạn lời thoại = một ảnh) để ảnh đổi đúng đầu mỗi đoạn, có hiệu ứng nét vẽ, phụ đề, nhạc nền.
 
 Chọn khung hình trong `cai-dat.json`: `"dang_video": "long"` (ngang 16:9, YouTube/Facebook) hoặc `"short"` (dọc 9:16, Shorts/Reels/TikTok). Máy chỉ cần Node.js và ffmpeg. Chi tiết: [HUONG-DAN.txt](HUONG-DAN.txt) bước 4–5.
 
