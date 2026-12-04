@@ -288,7 +288,8 @@ const sfx = [];
 // sounds come from the channel set brand/sfx/ first, then the set that ships with the skill, then its assets
 const SFX_DIRS = [channelBrand() && path.join(channelBrand(), "sfx"), path.join(SKILL_BRAND, "sfx"), ASSETS].filter(Boolean);
 const sfxFile = (f) => SFX_DIRS.map((d) => path.join(d, f)).find((p) => fs.existsSync(p)) || path.join(ASSETS, f);
-const cue = (t, key, gain = 0, dur) => sfx.push({ t: r3(t), src: sfxFile((S.sfx || {})[key] || `${key}.mp3`), gain, ...(dur ? { dur: r3(dur) } : {}) });
+// style.json "sfxGain": { "<key>": false } turns that sound off (e.g. "whoosh": false = silent page turns)
+const cue = (t, key, gain = 0, dur) => gain === false || S.sfxGain?.[key] === false ? 0 : sfx.push({ t: r3(t), src: sfxFile((S.sfx || {})[key] || `${key}.mp3`), gain, ...(dur ? { dur: r3(dur) } : {}) });
 
 // ---------- which scenes, and their timing ----------
 const OWN = !!script.audio; // own full voice file: absolute scene times from script.json (tu-lieu.mjs)

@@ -49,6 +49,10 @@ Chuẩn bị một thư mục gồm:
 - (nên có) file "loi-thoai.txt": lời thoại, mỗi đoạn một dòng (hoặc cách nhau
   một dòng trống), đoạn thứ 1 đi với ảnh 01, đoạn 2 với ảnh 02...
   Có file này thì ảnh đổi đúng lúc bắt đầu mỗi đoạn.
+- (không bắt buộc) file "tu-khoa.txt": 3 đến 5 từ khoá chính, mỗi dòng một từ.
+  Video phát một tiếng "ding" nhỏ khi từ đó được đọc lần đầu. Không có file này
+  thì Claude tự chọn 3-5 từ khoá cho bạn. Video không có tiếng chuyển cảnh,
+  tiếng bút vẽ để nhỏ.
 Rồi gõ vào khung chat, ví dụ:
 
     Làm video từ tư liệu trong D:\video\bai-1

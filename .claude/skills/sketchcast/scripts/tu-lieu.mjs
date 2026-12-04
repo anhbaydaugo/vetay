@@ -253,6 +253,35 @@ say(`script.json, scenes.json: ${N} cảnh · ${sceneList.map((s) => `${s.id} ${
 // ---------- compose, render, master ----------
 const node = (script, args) => { const r = spawnSync("node", [path.join(here, script), ...args], { stdio: "inherit" }); if (r.status) fail(`${script} dừng với lỗi (xem dòng phía trên)`); };
 node("compose.mjs", []);
+
+// ---------- accent sound on a few key words (tu-lieu/tu-khoa.txt: one word or phrase per line, 3-5 lines) ----------
+// Each phrase is found in the SRT words; the sound plays as it is first spoken. At most 5, at least 6 s apart, so it never nags.
+const kwFile = path.join(src, "tu-khoa.txt"), MAX_KW = 5, KW_GAP = 6;
+if (fs.existsSync(kwFile) && fs.existsSync(".work/sfx.json")) {
+  const phrases = fs.readFileSync(kwFile, "utf8").replace(/^﻿/, "").split(/\r?\n/).map((l) => l.trim()).filter((l) => l && !l.startsWith("#"));
+  const key = STYLE.keywordSfx || "ding";
+  const sfxDirs = [brandDir && path.join(brandDir, "sfx"), path.join(here, "../brand/sfx"), path.join(here, "../assets")].filter(Boolean);
+  const file = sfxDirs.map((d) => path.join(d, `${key}.mp3`)).find((f) => fs.existsSync(f));
+  const gain = STYLE.sfxGain?.[key] ?? -12;
+  if (phrases.length > MAX_KW) say(`CHÚ Ý: tu-khoa.txt có ${phrases.length} từ khoá, chỉ dùng ${MAX_KW} từ đầu để âm nhấn không gây khó chịu`);
+  const hits = [];
+  for (const ph of phrases.slice(0, MAX_KW)) {
+    const want = toks(ph).map(norm).filter(Boolean);
+    const i = want.length ? ST.findIndex((_, s) => want.every((w, q) => ST[s + q]?.n === w)) : -1;
+    if (i < 0) { say(`CHÚ Ý: không tìm thấy từ khoá "${ph}" trong phụ đề, bỏ qua`); continue; }
+    const t = ST[i].s;
+    if (hits.some((h) => Math.abs(h.t - t) < KW_GAP)) { say(`CHÚ Ý: từ khoá "${ph}" (giây ${t.toFixed(1)}) quá gần một từ khoá khác, bỏ qua`); continue; }
+    hits.push({ t, ph });
+  }
+  if (!file) say(`CHÚ Ý: không có âm "${key}.mp3", bỏ qua âm nhấn từ khoá`);
+  else if (hits.length && gain !== false) {
+    const sj = JSON.parse(fs.readFileSync(".work/sfx.json", "utf8"));
+    sj.cues.push(...hits.map((h) => ({ t: +h.t.toFixed(3), src: file, gain })));
+    sj.cues.sort((a, b) => a.t - b.t);
+    fs.writeFileSync(".work/sfx.json", JSON.stringify(sj, null, 1));
+    say(`âm nhấn từ khoá (${key}): ${hits.sort((a, b) => a.t - b.t).map((h) => `"${h.ph}" ${h.t.toFixed(1)}s`).join(" · ")}`);
+  }
+}
 if (argv.includes("--chuan-bi")) { say(`đã chuẩn bị xong (chưa xuất video). Xem thử: mở thư mục ${dir} rồi chạy  npx hyperframes preview`); process.exit(0); }
 say(`đang xuất video (khoảng ${Math.max(1, Math.round((audioDur / 60) * 2))} phút, đừng tắt máy)...`);
 const r = spawnSync("npx", ["--yes", "hyperframes", "render", "-f", "30", "-o", "renders/raw.mp4", "--quiet"], { stdio: "inherit", shell: true });

@@ -39,7 +39,8 @@ Nền luôn trắng; `old`/`grid` chỉ đổi màu mực và tông đồ vật,
 | Người nổi tiếng vẽ tay | Người nói câu đang phân tích | object có `person` |
 | Khoanh, gạch chân, dạ quang | 1–2 lần mỗi cảnh, đúng chữ giọng nói nhấn | `marks` |
 | Máy quay đẩy vào | Giải thích chi tiết một vùng; quay về toàn cảnh trước khi hết cảnh | `cam` |
-| Lật trang, âm thanh bút vẽ, tua, tích tắc | Tự động | (tự có) |
+| Lật trang (không tiếng), âm thanh bút vẽ (nhỏ), tua, tích tắc | Tự động | (tự có) |
+| Âm nhấn từ khoá | 3–5 lần cả video, đúng từ khoá chính, cách nhau ≥ 6 giây | `"sfx": "ding"` trên món đồ (chế độ tư liệu: `tu-lieu/tu-khoa.txt`) |
 
 ## objects.json
 ```json

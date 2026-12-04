@@ -43,7 +43,9 @@ videos/<ngày>-<tên>/tu-lieu/
   phu-de.srt    MỘT file phụ đề khớp với file giọng đó
   loi-thoai.txt (nên có) lời thoại, mỗi đoạn = một ảnh (chép phần Voice Script từ tài liệu mtc / mtm)
   ghep-anh.txt  (không bắt buộc) mỗi dòng "<tên ảnh> <số thứ tự câu phụ đề mà ảnh bắt đầu>", ví dụ "05.png 23"
+  tu-khoa.txt   (Claude tự viết) 3–5 từ khoá chính, mỗi dòng một từ/cụm, viết đúng như trong lời đọc: phát âm nhấn khi từ đó được đọc lần đầu
 ```
+- **Âm thanh (chốt theo người dùng):** không có tiếng chuyển cảnh (`sfxGain.whoosh: false` trong `brand/style.json`); tiếng bút vẽ nhỏ (`scribble: -22`, bằng nửa mức cũ). Trước khi chạy `tu-lieu.mjs`, nếu chưa có `tu-khoa.txt` thì **Claude đọc `loi-thoai.txt` (hoặc file srt) và viết `tu-khoa.txt` gồm 3–5 từ khoá chính** của cả video: khái niệm, con số hoặc tên gọi then chốt, rải đều trong video (cách nhau ít nhất vài câu), chép đúng chữ như trong phụ đề. **Không thêm quá 5**, không chọn từ phụ, không đặt hai từ khoá sát nhau: âm nhấn dày sẽ gây khó chịu. Script chỉ lấy 5 dòng đầu, bỏ từ khoá cách từ khoá khác dưới 6 giây, và báo từ nào không tìm thấy trong phụ đề. Báo người dùng các từ khoá đã chọn; họ muốn đổi thì sửa file rồi chạy lại.
 - Người dùng chỉ đưa đường dẫn thư mục bất kỳ trên máy (ví dụ `D:\video\bai-1`) → tạo `videos/<ngày hôm nay>-<slug>/tu-lieu/` và chép tư liệu vào đúng chỗ (ảnh vào `anh/`). Không di chuyển hay xoá file gốc của họ.
 - Ảnh khớp với lời thế nào: có `ghep-anh.txt` thì theo file đó; có `loi-thoai.txt` thì dò từng đoạn trong chữ của file srt (khớp cả khi srt cắt câu khác, đọc số thành chữ) và đổi ảnh đúng đầu mỗi đoạn, số đoạn phải bằng số ảnh; số ảnh = số dòng phụ đề thì mỗi ảnh một dòng; còn lại thì chia đều các ảnh theo thời lượng giọng, mỗi lần đổi ảnh rơi đúng đầu một câu phụ đề. Người dùng muốn ảnh đổi đúng câu nào thì giúp họ viết `ghep-anh.txt` (đọc file srt, hỏi ảnh nào đi với ý nào).
 - Chạy từ thư mục kênh (một lệnh làm hết: dựng project, chuyển ảnh và giọng, dàn cảnh, xuất video, nhạc nền):
@@ -62,7 +64,7 @@ node .claude/skills/sketchcast/scripts/tu-lieu.mjs videos/<dir> --chuan-bi (ch�
 - Chưa có `research.md` → tìm hiểu chủ đề trước (tìm trên web, đọc nguồn gốc: báo lớn, cơ quan nhà nước, nghiên cứu). Ghi `research.md` gồm: **một ý mang về** (một câu), các dữ kiện (mỗi dòng một dữ kiện kèm nguồn, ngày, link), chuyện hoặc ví dụ cụ thể dùng được, và mục **phải kiểm lại trước khi đăng** (tin đang diễn biến, điều chưa chắc). Không viết kịch bản khi chưa có nguồn.
 - research.md có mục "phải kiểm lại trước khi đăng" → kiểm lại ngay, trước khi viết.
 - Nhạc nền: mọi video dùng chung `brand/music/nhac-kenh.mp3` nếu có. Không tạo nhạc riêng cho từng video. Không có thì bỏ `--music` ở bước 6, 7.
-- Âm thanh hiệu ứng: `brand/sfx/` (danh mục `brand/sfx/README.md`). Muốn thêm tiếng (con dấu, chuông, lật giấy...) thì ghi `"sfx": "<tên>"` vào món đồ trong scenes.json (thêm `"sfxAt"` nếu muốn trễ vài giây); tiếng bút vẽ, lật trang, tua năm vẫn tự có.
+- Âm thanh hiệu ứng: `brand/sfx/` (danh mục `brand/sfx/README.md`). Muốn thêm tiếng (con dấu, chuông, lật giấy...) thì ghi `"sfx": "<tên>"` vào món đồ trong scenes.json (thêm `"sfxAt"` nếu muốn trễ vài giây); tiếng bút vẽ (nhỏ) và tua năm vẫn tự có, tiếng lật trang đã tắt (`sfxGain.whoosh: false`). Âm nhấn: chỉ 3–5 lần cả video, đặt `"sfx": "ding"` vào món đồ minh hoạ từ khoá chính, cách nhau ít nhất 6 giây; không rải tiếng cho mọi món.
 
 ## 1. Kịch bản → chấm → sửa
 - Viết `script.json` theo `references/kich-ban.md`.
