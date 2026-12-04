@@ -41,10 +41,11 @@ videos/<ngày>-<tên>/tu-lieu/
   anh/          ảnh theo thứ tự tên file: 01.png, 02.jpg, ... (đặt tên có số đứng đầu, 01 02 ... 10 11)
   giong.mp3     MỘT file giọng đọc đầy đủ (mp3, wav, m4a...)
   phu-de.srt    MỘT file phụ đề khớp với file giọng đó
+  loi-thoai.txt (nên có) lời thoại, mỗi đoạn = một ảnh (chép phần Voice Script từ tài liệu mtc / mtm)
   ghep-anh.txt  (không bắt buộc) mỗi dòng "<tên ảnh> <số thứ tự câu phụ đề mà ảnh bắt đầu>", ví dụ "05.png 23"
 ```
 - Người dùng chỉ đưa đường dẫn thư mục bất kỳ trên máy (ví dụ `D:\video\bai-1`) → tạo `videos/<ngày hôm nay>-<slug>/tu-lieu/` và chép tư liệu vào đúng chỗ (ảnh vào `anh/`). Không di chuyển hay xoá file gốc của họ.
-- Ảnh khớp với lời thế nào: có `ghep-anh.txt` thì theo file đó; số ảnh = số dòng phụ đề thì mỗi ảnh một dòng; còn lại thì chia đều các ảnh theo thời lượng giọng, mỗi lần đổi ảnh rơi đúng đầu một câu phụ đề. Người dùng muốn ảnh đổi đúng câu nào thì giúp họ viết `ghep-anh.txt` (đọc file srt, hỏi ảnh nào đi với ý nào).
+- Ảnh khớp với lời thế nào: có `ghep-anh.txt` thì theo file đó; có `loi-thoai.txt` thì dò từng đoạn trong chữ của file srt (khớp cả khi srt cắt câu khác, đọc số thành chữ) và đổi ảnh đúng đầu mỗi đoạn, số đoạn phải bằng số ảnh; số ảnh = số dòng phụ đề thì mỗi ảnh một dòng; còn lại thì chia đều các ảnh theo thời lượng giọng, mỗi lần đổi ảnh rơi đúng đầu một câu phụ đề. Người dùng muốn ảnh đổi đúng câu nào thì giúp họ viết `ghep-anh.txt` (đọc file srt, hỏi ảnh nào đi với ý nào).
 - Chạy từ thư mục kênh (một lệnh làm hết: dựng project, chuyển ảnh và giọng, dàn cảnh, xuất video, nhạc nền):
 ```
 node .claude/skills/sketchcast/scripts/tu-lieu.mjs videos/<dir>            (theo cai-dat.json)

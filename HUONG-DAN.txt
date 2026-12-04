@@ -46,6 +46,9 @@ Chuẩn bị một thư mục gồm:
 - thư mục "anh": các ảnh, đặt tên theo thứ tự 01.png, 02.png, 03.jpg ...
 - MỘT file giọng đọc đầy đủ (mp3, wav, m4a...)
 - MỘT file phụ đề .srt khớp với file giọng đó
+- (nên có) file "loi-thoai.txt": lời thoại, mỗi đoạn một dòng (hoặc cách nhau
+  một dòng trống), đoạn thứ 1 đi với ảnh 01, đoạn 2 với ảnh 02...
+  Có file này thì ảnh đổi đúng lúc bắt đầu mỗi đoạn.
 Rồi gõ vào khung chat, ví dụ:
 
     Làm video từ tư liệu trong D:\video\bai-1
