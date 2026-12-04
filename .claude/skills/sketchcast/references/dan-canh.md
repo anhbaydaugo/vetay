@@ -112,3 +112,10 @@ Nền luôn trắng; `old`/`grid` chỉ đổi màu mực và tông đồ vật,
 | Hàng logo | Nhắc tới nhiều công ty cùng lúc. | 3 image logo cùng y, cách đều, chiều cao chỉnh theo độ đậm của từng logo |
 | Quy trình 3 bước | Hướng dẫn làm gì: bước 1 → 2 → 3. | 3 đồ vật cách đều, mũi tên giữa, chú thích dưới mỗi bước, mỗi bước một câu |
 | Một ý lớn | Câu chốt, khẩu hiệu, ý mang về. | đồ vật lớn bên trái (h ~520), chữ 2 dòng cỡ 110 bên phải, gạch chân |
+
+## Video từ tư liệu có sẵn (`tu-lieu.mjs`)
+- `script.json` do `tu-lieu.mjs` viết: `"canvas": "9:16"` → trang dọc 1080×1920 (toạ độ scenes.json theo khổ đó, phụ đề cỡ to ở khoảng y 1330); `"16:9"` hoặc không có → 1920×1080.
+- `"audio": "assets/vo/full.mp3"`: một file giọng cho cả video; mỗi cảnh có `from`/`to` (giây thật trên file giọng), không chèn khoảng nghỉ giữa cảnh. `at` dạng số giây tính từ `from`.
+- `"subs"`: phụ đề lấy đúng từng dòng của file srt (không tự ngắt lại). `"captions": false` → không in phụ đề.
+- Mỗi cảnh một ảnh full khung: `{ "obj": "anh-01", "x", "y", "h", "at": 0, "anim": "draw"|"fade"|"pop", "maxDur" }`; ảnh có thể là .jpg (`index.json` → `src`). Thêm chữ, mũi tên, khoanh... vào `items`/`marks` như mọi cảnh khác.
+

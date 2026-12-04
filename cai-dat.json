@@ -1,0 +1,24 @@
+{
+ "_huong_dan": "Cài đặt làm video. Chỉ sửa giá trị (bên phải dấu hai chấm), giữ nguyên dấu ngoặc kép và dấu phẩy, rồi lưu lại. Các dòng bắt đầu bằng _ là ghi chú.",
+
+ "che_do": "tu-lieu",
+ "_che_do": "tu-lieu = dùng ảnh + giọng đọc + file srt bạn tự chuẩn bị (không tốn credit kie.ai) · ai = Claude tự viết kịch bản, vẽ hình, đọc giọng bằng kie.ai (tốn credit)",
+
+ "dang_video": "long",
+ "_dang_video": "long = video ngang 16:9, 1920x1080 (YouTube, Facebook) · short = video dọc 9:16, 1080x1920 (YouTube Shorts, Reels, TikTok)",
+
+ "hieu_ung_anh": "ve",
+ "_hieu_ung_anh": "ve = nét mực vẽ dần rồi hiện màu (hợp ảnh vẽ tay, nền trắng) · hien = ảnh hiện dần (hợp ảnh chụp, ảnh màu) · bat = ảnh bật vào",
+
+ "phu_de": true,
+ "_phu_de": "true = in phụ đề từ file srt lên video · false = không in (ví dụ khi bạn tải file srt lên YouTube riêng)",
+
+ "nhac_nen": true,
+ "_nhac_nen": "true = lót nhạc nền brand/music/nhac-kenh.mp3 (nếu có file đó) · false = không nhạc",
+
+ "may_quay_day_nhe": true,
+ "_may_quay_day_nhe": "true = khung hình đẩy vào thật chậm để ảnh tĩnh không bị đứng · false = ảnh đứng yên",
+
+ "giay_ve_toi_da": 7,
+ "_giay_ve_toi_da": "hiệu ứng ve: vẽ xong mỗi ảnh trong tối đa bấy nhiêu giây (ảnh ngắn thì vẽ nhanh hơn)"
+}

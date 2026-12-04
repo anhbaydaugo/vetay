@@ -20,6 +20,10 @@
 //   composite items (quote, timeline, chart) are expanded into text / line / shape items before drawing (see expandItems)
 //   highlight   mark {"highlight": [x1, y, x2]}: a translucent marker stroke over a word (besides circle / underline)
 //   sfx         every hand drawing, page turn, year roll and mark writes a cue to .work/sfx.json; master.mjs mixes them
+//   own media   script.json "audio": "assets/vo/full.mp3" (+ scenes[].from/to in seconds, "subs": [{start,end,text}]) — written by
+//               tu-lieu.mjs from the user's own images + full voice + SRT: one audio track, scene times are absolute, captions
+//               follow the SRT lines exactly. "canvas": "9:16" = a native 1080x1920 page (short), else 1920x1080 (long).
+//               "captions": false = no burned-in subtitles.
 //   vertical    --vertical s1,s2,s3 -> teaser/ (its own small project, 1080x1920 Reel): the chosen scenes on a card, a big
 //               title band above, big captions below, a call to action at the end. Render: npx hyperframes render teaser -o renders/teaser.mp4
 // How an item appears: style.json "reveal" or the item's "anim": draw (hand + marker, then colour) | pop | fade | blocks.
@@ -43,7 +47,9 @@ import { channelBrand, SKILL_BRAND } from "./brand.mjs";
 const here = path.dirname(fileURLToPath(import.meta.url));
 const ASSETS = path.join(here, "..", "assets");
 
-const W = 1920, H = 1080; // page size (all scenes.json coordinates)
+const SCRIPT0 = fs.existsSync("script.json") ? JSON.parse(fs.readFileSync("script.json", "utf8")) : {};
+const PORTRAIT = SCRIPT0.canvas === "9:16"; // native vertical page (short video made from own media)
+const W = PORTRAIT ? 1080 : 1920, H = PORTRAIT ? 1920 : 1080; // page size (all scenes.json coordinates)
 const TRANS = 0.85, VO_IN = 0.7, END_HOLD = 3.0, ROLL_LEAD = 1.4;
 const argv = process.argv.slice(2);
 const PREVIEW = argv.includes("--preview");
@@ -57,6 +63,8 @@ const SPEED = S.drawSpeed || 2400; // ink px per second while drawing
 const BRAND = S.brand && S.brand.showName !== false ? S.brand : null; // the user: no channel name on screen
 const scenesL = JSON.parse(fs.readFileSync("scenes.json", "utf8"));
 const index = JSON.parse(fs.readFileSync("assets/obj/index.json", "utf8"));
+// an object's picture: index.json "src" (own images may be .jpg), else assets/obj/<id>.png
+const objSrc = (id) => index[id]?.src || `assets/obj/${id}.png`;
 const font = opentype.loadSync(path.join(ASSETS, S.font || "PatrickHand-Regular.ttf"));
 // style.json "textScale" shrinks every drawn text (wide fonts) so layouts written in "size" units keep fitting
 const TS = S.textScale ?? 1;
@@ -79,7 +87,6 @@ const PAPERS = S.papers || {};
 const OLD_ERA = { past: "old", now: "plain", future: "grid" };
 const paperOf = (L) => L?.paper || OLD_ERA[L?.era] || null;
 const eraOf = (L) => ({ ...PLAIN, ...(paperOf(L) ? PAPERS[paperOf(L)] || {} : {}), ...(L?.bg && isBgColor(L.bg) ? { pageBg: L.bg } : {}) });
-const SCRIPT0 = fs.existsSync("script.json") ? JSON.parse(fs.readFileSync("script.json", "utf8")) : {};
 const STAGES = (SCRIPT0.stages || S.series?.[SCRIPT0.series]?.stages || []).map((st) => (typeof st === "string" ? { key: st, label: st } : st));
 const stageOf = (L) => (STAGES.some((st) => st.key === L?.stage) ? L.stage : null);
 const STRIP_SIZE = 44, STRIP_GAP = 46;
@@ -248,7 +255,7 @@ if (PREVIEW) {
         svg.push(`<path d="${it.line ? linePath(it.line) : shapePath(it, prnd)}" fill="${it.fill || "none"}" stroke="${it.stroke || it.color || E.ink}" stroke-width="${it.width || 4}" stroke-linejoin="round" stroke-linecap="round"/>`);
       } else if (it.obj) {
         const g = geo(it);
-        let img = sharp(`assets/obj/${it.obj}.png`).resize(Math.max(1, Math.round(g.w)), Math.max(1, Math.round(g.h)));
+        let img = sharp(objSrc(it.obj)).resize(Math.max(1, Math.round(g.w)), Math.max(1, Math.round(g.h)));
         if (it.flip) img = img.flop();
         const left = Math.round(g.x), top = Math.round(g.y);
         // sharp cannot composite outside the canvas: crop the part that falls inside
@@ -266,7 +273,7 @@ if (PREVIEW) {
     const zones = [`<rect x="0" y="${H * 0.86}" width="${W}" height="${H * 0.14}" fill="#ff0000" fill-opacity="0.08"/>`];
     if (stageOf(L)) zones.push(`<rect x="0" y="0" width="${Math.round(stripW())}" height="92" fill="#2f6fd6" fill-opacity="0.08"/>`);
     if (BRAND) zones.push(`<rect x="${W - 330}" y="0" width="330" height="92" fill="#2f6fd6" fill-opacity="0.08"/>`);
-    zones.push(`<line x1="240" y1="0" x2="240" y2="${H}" stroke="#2a9d4b" stroke-opacity="0.35" stroke-dasharray="12 10" stroke-width="3"/><line x1="${W - 240}" y1="0" x2="${W - 240}" y2="${H}" stroke="#2a9d4b" stroke-opacity="0.35" stroke-dasharray="12 10" stroke-width="3"/>`);
+    if (!PORTRAIT) zones.push(`<line x1="240" y1="0" x2="240" y2="${H}" stroke="#2a9d4b" stroke-opacity="0.35" stroke-dasharray="12 10" stroke-width="3"/><line x1="${W - 240}" y1="0" x2="${W - 240}" y2="${H}" stroke="#2a9d4b" stroke-opacity="0.35" stroke-dasharray="12 10" stroke-width="3"/>`);
     comps.push({ input: Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}">${svg.join("")}${zones.join("")}</svg>`), left: 0, top: 0 });
     await base.composite(comps).jpeg({ quality: 85 }).toFile(`.work/layout/${id}.jpg`);
   }
@@ -284,6 +291,8 @@ const sfxFile = (f) => SFX_DIRS.map((d) => path.join(d, f)).find((p) => fs.exist
 const cue = (t, key, gain = 0, dur) => sfx.push({ t: r3(t), src: sfxFile((S.sfx || {})[key] || `${key}.mp3`), gain, ...(dur ? { dur: r3(dur) } : {}) });
 
 // ---------- which scenes, and their timing ----------
+const OWN = !!script.audio; // own full voice file: absolute scene times from script.json (tu-lieu.mjs)
+if (OWN && VERT) throw new Error("--vertical is for AI-made videos; for own media set canvas 9:16 (tu-lieu.mjs --short)");
 const pick = script.scenes.map((sc, oi) => ({ ...sc, oi })).filter((sc) => !VERT || VERT.includes(sc.id));
 if (VERT && pick.length !== VERT.length) throw new Error(`--vertical: unknown scene id in ${VERT.join(",")}`);
 const HOOK = !VERT && script.hook ? script.hook : null;
@@ -296,13 +305,13 @@ pick.forEach((sc, i) => {
   for (const s of sc.text.split(/(?<=[.?!])\s+/)) { first.push(k); k += toks(s).length; }
   const roll = sc.year != null && String(sc.year) !== String(year) && !(HOOK && i === 0) ? { from: year, to: sc.year } : null;
   if (sc.year != null) year = sc.year;
-  const start = T, voStart = start + (i === 0 ? 0.35 : VO_IN) + (roll ? ROLL_LEAD : 0);
-  const sentT = first.map((ti) => voStart + vo.words[Math.min(ti, vo.words.length - 1)][0]);
-  const end = voStart + vo.dur + (script.tail ?? 0.6);
+  const start = OWN ? (i === 0 ? 0 : sc.from) : T, voStart = OWN ? sc.from : start + (i === 0 ? 0.35 : VO_IN) + (roll ? ROLL_LEAD : 0);
+  const sentT = first.map((ti) => voStart + (vo.words[Math.min(ti, vo.words.length - 1)]?.[0] ?? 0));
+  const end = OWN ? sc.to : voStart + vo.dur + (script.tail ?? 0.6);
   scenes.push({ ...sc, i, start, voStart, end, sentT, vo, roll });
   T = end;
 });
-const TOTAL = r3(T + END_HOLD);
+const TOTAL = r3(T + (OWN ? 0.5 : END_HOLD));
 const at = (sc, a) => (typeof a === "number" ? sc.voStart + a : sc.sentT[Math.min(a[0], sc.sentT.length - 1)] + a[1]);
 const hookEnd = HOOK ? at(scenes[0], HOOK.until || [1, 0]) : 0;
 
@@ -313,7 +322,7 @@ for (const L of Object.values(scenesL)) for (const it of L.items) {
   if (!it.obj || (it.anim || S.reveal) !== "blocks") continue;
   const g = geo(it), C = S.objBlock || 24, cols = Math.ceil(g.w / C), rows = Math.ceil(g.h / C), key = `${it.obj}|${cols}x${rows}`;
   if (blockAlpha[key]) continue;
-  const { data } = await sharp(`assets/obj/${it.obj}.png`).ensureAlpha().extractChannel(3).resize(cols, rows, { kernel: "cubic", fit: "fill" }).raw().toBuffer({ resolveWithObject: true });
+  const { data } = await sharp(objSrc(it.obj)).ensureAlpha().extractChannel(3).resize(cols, rows, { kernel: "cubic", fit: "fill" }).raw().toBuffer({ resolveWithObject: true });
   blockAlpha[key] = data;
 }
 
@@ -351,7 +360,7 @@ for (const sc of scenes) {
           const pts = p.pts.map(([x, y]) => [fx(x), g.y + y * k]);
           strokes.push({ d: p.d.replace(/-?\d+\.\d+/g, (m) => String(r1(+m))), len: p.len * 1.03 + 2, slen: p.len * k, pts, width: INK.width / k, color: E.ink, tf });
         }
-        const cls = imgClass(`assets/obj/${it.obj}.png`);
+        const cls = imgClass(objSrc(it.obj));
         const filt = E.objFilter !== "none" ? `filter:${E.objFilter};` : "";
         fillEl = `<div id="${id}i${it.n}" class="obj ${cls}" style="left:${r1(g.x)}px;top:${r1(g.y)}px;width:${r1(g.w)}px;height:${r1(g.h)}px;z-index:${z};${it.flip ? "transform:scaleX(-1);" : ""}${filt}"></div>`;
       } else if (it.text) {
@@ -439,7 +448,7 @@ for (const sc of scenes) {
       if (frame === "clip") { tw.push(`tl.fromTo("#${id}i${it.n}",{opacity:0,scale:1.16,rotation:${tilt - 7},y:-46},{opacity:1,scale:1,rotation:${tilt},y:0,duration:0.75,ease:"back.out(1.5)"},${r3(it.t)});`); cue(it.t, "pop", S.sfxGain?.pop ?? -9); }
       else tw.push(`tl.fromTo("#${id}i${it.n}",{opacity:0,scale:0.9},{opacity:1,scale:1,duration:0.6,ease:"power2.out"},${r3(it.t)});`);
     } else if (anim === "blocks") {
-      const g = geo(it), C = S.objBlock || 24, cls = imgClass(`assets/obj/${it.obj}.png`);
+      const g = geo(it), C = S.objBlock || 24, cls = imgClass(objSrc(it.obj));
       const cols = Math.ceil(g.w / C), rows = Math.ceil(g.h / C);
       const list = [], alpha = blockAlpha[`${it.obj}|${cols}x${rows}`];
       for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) if (alpha[r * cols + c] > 20) list.push([r, c]);
@@ -453,7 +462,7 @@ for (const sc of scenes) {
       });
       els.push(`<div class="bwrap" style="left:${r1(g.x)}px;top:${r1(g.y)}px;width:${bw}px;height:${bh}px;z-index:${z};${it.flip ? "transform:scaleX(-1);" : ""}">${blk.join("")}</div>`);
     } else {
-      const g = geo(it), cls = imgClass(`assets/obj/${it.obj}.png`);
+      const g = geo(it), cls = imgClass(objSrc(it.obj));
       const filt = E.objFilter !== "none" ? `filter:${E.objFilter};` : "";
       els.push(`<div id="${id}i${it.n}" class="obj ${cls}${S.objShadow ? " shd" : ""}" style="left:${r1(g.x)}px;top:${r1(g.y)}px;width:${r1(g.w)}px;height:${r1(g.h)}px;z-index:${z};transform-origin:50% 100%;${filt}"></div>`);
       const flip = it.flip ? ",scaleX:-1" : "";
@@ -599,7 +608,7 @@ if (HOOK) {
   let objEl = "";
   if (hasObj) {
     const g = geo({ obj: HOOK.obj, x: W * 0.78, y: H * 0.5, h: HOOK.objH || 620 });
-    objEl = `<div class="obj ${imgClass(`assets/obj/${HOOK.obj}.png`)}" style="opacity:1;left:${r1(g.x)}px;top:${r1(g.y)}px;width:${r1(g.w)}px;height:${r1(g.h)}px"></div>`;
+    objEl = `<div class="obj ${imgClass(objSrc(HOOK.obj))}" style="opacity:1;left:${r1(g.x)}px;top:${r1(g.y)}px;width:${r1(g.w)}px;height:${r1(g.h)}px"></div>`;
   }
   cover = `<div id="cover" class="page" style="z-index:500;background-color:${E.pageBg};${E.pattern !== "none" ? `background-image:${E.pattern};` : ""}">
         ${S.grain ? `<div class="grain"></div>` : ""}${objEl}
@@ -614,8 +623,15 @@ if (HOOK) {
 // ---------- captions ----------
 const caps = [];
 let n = 0;
-const MAXL = VERT ? 30 : 46;
-scenes.forEach((sc) => {
+const MAXL = VERT || PORTRAIT ? 30 : 46;
+if (OWN) (script.captions === false ? [] : script.subs || []).forEach((sb) => {
+  // own SRT: one caption per subtitle line, exactly as the user wrote and timed it
+  const cid = `c${n++}`, txt = String(sb.text).trim().replace(/[.,;:]+$/, "");
+  if (!txt) return;
+  caps.push(`<div id="${cid}" class="cap"><span>${esc(txt)}</span></div>`);
+  tw.push(`tl.set("#${cid}",{opacity:1},${r3(sb.start)});`, `tl.set("#${cid}",{opacity:0},${r3(Math.max(sb.start + 0.1, sb.end - 0.03))});`);
+});
+else if (script.captions !== false) scenes.forEach((sc) => {
   const ws = sc.vo.words, st = toks(sc.text);
   const lines = [];
   let cur = [];
@@ -651,7 +667,7 @@ if (VERT) {
   }
 }
 
-const audio = scenes.map((sc) => `<audio id="vo${sc.oi + 1}" src="assets/vo/vo-${sc.oi + 1}.mp3" data-start="${r3(sc.voStart)}" data-duration="${sc.vo.dur}" data-track-index="2" data-volume="1"></audio>`);
+const audio = OWN ? [`<audio id="vo" src="${script.audio}" data-start="0" data-duration="${r3(scenes.at(-1).end)}" data-track-index="2" data-volume="1"></audio>`] : scenes.map((sc) => `<audio id="vo${sc.oi + 1}" src="assets/vo/vo-${sc.oi + 1}.mp3" data-start="${r3(sc.voStart)}" data-duration="${sc.vo.dur}" data-track-index="2" data-volume="1"></audio>`);
 const capText = CAP.outline
   ? `-webkit-text-stroke: 9px ${CAP.outline}; paint-order: stroke fill; text-shadow: 0 3px 10px rgba(0,0,0,0.45);`
   : `text-shadow: 0 0 6px ${CAP.glow}, 0 0 14px ${CAP.glow}, 0 0 22px ${CAP.glow}, 0 0 30px ${CAP.glow};`;
@@ -715,9 +731,9 @@ const html = `<!doctype html>
       #bug { position: absolute; ${VERT ? "left: 0; right: 0; top: 70px; justify-content: center;" : "right: 34px; top: 22px;"} z-index: 700; display: flex; align-items: center; gap: 12px; opacity: 0.95; }
       #bug img { width: ${VERT ? 84 : 60}px; height: ${VERT ? 84 : 60}px; object-fit: contain; }
       #bug span { font-family: "Hand", sans-serif; font-size: ${VERT ? 54 : 40}px; color: ${PLAIN.text}; }
-      #caps { position: absolute; left: 0; right: 0; ${VERT ? `top: ${r1(VY + H * VS + 120)}px; padding: 0 60px;` : "bottom: 40px;"} height: 90px; z-index: 800; }
+      #caps { position: absolute; left: 0; right: 0; ${VERT ? `top: ${r1(VY + H * VS + 120)}px; padding: 0 60px;` : PORTRAIT ? "top: 1330px; padding: 0 70px;" : "bottom: 40px;"} height: 90px; z-index: 800; }
       .cap { position: absolute; left: 0; right: 0; text-align: center; opacity: 0; }
-      .cap span { font-family: "Be Vietnam Pro", sans-serif; font-weight: 600; font-size: ${VERT ? 58 : 42}px; line-height: 1.3; color: ${CAP.color}; ${capText} }
+      .cap span { font-family: "Be Vietnam Pro", sans-serif; font-weight: 600; font-size: ${VERT || PORTRAIT ? 58 : 42}px; line-height: 1.3; color: ${CAP.color}; ${capText} }
       .cap b { font-weight: 600; }
       ${[...css.values()].join(" ")}
     </style>
