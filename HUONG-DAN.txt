@@ -32,8 +32,33 @@ BƯỚC 3. GÕ CÂU NÀY VÀO KHUNG CHAT
 Claude sẽ tự kiểm tra máy, cài những gì còn thiếu (có hỏi bạn trước)
 và hỏi vài câu về kênh của bạn.
 
-BƯỚC 4. DÁN KHOÁ KIE.AI VÀO FILE .env
-Sketchcast dùng kie.ai để vẽ hình và đọc giọng, nên bạn cần một khoá kie.ai.
+BƯỚC 4. CHỌN CÀI ĐẶT (file cai-dat.json)
+Mở file "cai-dat.json" trong thư mục (bằng Notepad, TextEdit...), sửa rồi lưu:
+- "che_do": "tu-lieu"  -> bạn tự chuẩn bị ảnh + giọng + phụ đề, KHÔNG tốn credit
+  "che_do": "ai"       -> Claude tự làm hết từ một chủ đề (cần khoá kie.ai, tốn credit)
+- "dang_video": "long"  -> video ngang 16:9 (YouTube, Facebook)
+  "dang_video": "short" -> video dọc 9:16 (Shorts, Reels, TikTok)
+- "phu_de": true / false, "nhac_nen": true / false, "hieu_ung_anh": "ve" / "hien" / "bat"
+Hoặc chỉ cần nói với Claude, ví dụ: "đổi sang short", "tắt phụ đề".
+
+BƯỚC 5. LÀM VIDEO TỪ TƯ LIỆU CÓ SẴN (che_do = tu-lieu)
+Chuẩn bị một thư mục gồm:
+- thư mục "anh": các ảnh, đặt tên theo thứ tự 01.png, 02.png, 03.jpg ...
+- MỘT file giọng đọc đầy đủ (mp3, wav, m4a...)
+- MỘT file phụ đề .srt khớp với file giọng đó
+Rồi gõ vào khung chat, ví dụ:
+
+    Làm video từ tư liệu trong D:\video\bai-1
+
+Claude sẽ chép tư liệu vào videos/<ngày>-<tên>/tu-lieu/ và dựng video.
+Ảnh tự đổi theo lời đọc: nếu số ảnh bằng số dòng phụ đề thì mỗi ảnh một dòng,
+nếu ít ảnh hơn thì chia đều theo thời gian (mỗi lần đổi ảnh rơi đúng đầu một câu).
+Muốn tự chọn ảnh nào bắt đầu ở câu nào: thêm file "ghep-anh.txt", mỗi dòng
+một ảnh, ví dụ "05.png 23" (ảnh 05 bắt đầu ở câu phụ đề số 23).
+Máy chỉ cần Node.js và ffmpeg (Claude sẽ kiểm tra và hướng dẫn cài).
+
+BƯỚC 6 (chỉ khi che_do = ai). DÁN KHOÁ KIE.AI VÀO FILE .env
+Chế độ ai dùng kie.ai để vẽ hình và đọc giọng, nên bạn cần một khoá kie.ai.
 - Chưa có tài khoản: vào https://kie.ai đăng ký, rồi nạp credit
   (video 30 giây tốn khoảng 30 đến 50 credit)
 - Lấy khoá tại https://kie.ai/api-key
@@ -46,7 +71,7 @@ Sketchcast dùng kie.ai để vẽ hình và đọc giọng, nên bạn cần m�
   để hiện, hoặc nhờ Claude mở file giúp.
 - Không gửi khoá này cho ai khác.
 
-BƯỚC 5. LÀM VIDEO
+BƯỚC 7 (chỉ khi che_do = ai). LÀM VIDEO TỪ CHỦ ĐỀ
 Gõ vào khung chat, ví dụ:
 
     Làm video về lãi kép

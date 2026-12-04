@@ -10,14 +10,21 @@ import { BRAND } from "./brand.mjs"; // <channel>/brand, else the skill's templa
 const here = path.dirname(fileURLToPath(import.meta.url));
 const dir = path.resolve(process.argv[2] || ".");
 if (!fs.existsSync(path.join(BRAND, "style.json"))) { console.error(`no channel look at ${BRAND}/style.json (run init-channel.mjs in the channel folder)`); process.exit(2); }
-if (fs.existsSync(dir) && fs.readdirSync(dir).filter((f) => !/^(research\.md|script\.json|notes\.md)$/.test(f)).length) { console.error(`not empty: ${dir}`); process.exit(2); }
+if (fs.existsSync(dir) && fs.readdirSync(dir).filter((f) => !/^(research\.md|script\.json|notes\.md|tu-lieu)$/.test(f)).length) { console.error(`not empty: ${dir}`); process.exit(2); }
 fs.mkdirSync(dir, { recursive: true });
-// hyperframes init wants an empty folder: park the planning files while it runs
+// hyperframes init wants an empty folder: park the planning files (and the user's own media folder "tu-lieu") while it runs
+const own = path.join(dir, "tu-lieu"), parked = `${dir}.tu-lieu-tmp`;
+if (fs.existsSync(own)) fs.renameSync(own, parked);
 const keep = fs.readdirSync(dir).map((f) => [f, fs.readFileSync(path.join(dir, f))]);
 keep.forEach(([f]) => fs.rmSync(path.join(dir, f)));
 fs.rmdirSync(dir);
-execFileSync("npx", ["--yes", "hyperframes", "init", dir, "--non-interactive", "--example=blank", "--skill=general-video"], { stdio: "ignore", shell: true });
-keep.forEach(([f, b]) => fs.writeFileSync(path.join(dir, f), b));
+try {
+  execFileSync("npx", ["--yes", "hyperframes", "init", `"${dir}"`, "--non-interactive", "--example=blank", "--skill=general-video"], { stdio: "ignore", shell: true });
+} finally {
+  fs.mkdirSync(dir, { recursive: true });
+  keep.forEach(([f, b]) => fs.writeFileSync(path.join(dir, f), b));
+  if (fs.existsSync(parked)) fs.renameSync(parked, own);
+}
 for (const d of ["assets/obj", "assets/img", "assets/fonts", "assets/vo", ".work", "renders"]) fs.mkdirSync(path.join(dir, d), { recursive: true });
 fs.copyFileSync(path.join(here, "BeVietnamPro-SemiBold.ttf"), path.join(dir, "assets/fonts/BeVietnamPro-SemiBold.ttf"));
 const S0 = JSON.parse(fs.readFileSync(path.join(BRAND, "style.json"), "utf8"));

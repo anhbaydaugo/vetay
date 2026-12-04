@@ -7,22 +7,56 @@ description: Viết kịch bản và làm trọn một video vẽ tay tiếng Vi
 
 **Thư mục kênh** = thư mục đang mở trong Claude Code (có `brand/`, `kenh.md`, `videos/`). `<sk>` = `.claude/skills/sketchcast` khi đứng ở thư mục kênh; trong thư mục video (`videos/<dir>/`) thì `<sk>` = `../../.claude/skills/sketchcast`. Mọi lệnh `node <sk>/scripts/...` chạy **từ thư mục video**, trừ khi ghi khác. Khoá kie.ai tự tìm trong `.env` của thư mục kênh (dòng `KIE_API_KEY=...`).
 
-Đọc trước: `kenh.md` (kênh nói với ai, lời hứa, cách kết, hashtag). Ví dụ có thật: `examples/` (10 video mẫu theo ngành, danh sách ở `examples/README.md`): trước khi viết script.json, objects.json, scenes.json thì đọc 1–2 mẫu gần chủ đề nhất. Khi viết kịch bản: `references/kich-ban.md`. Khi chấm: `references/cham.md`. Khi dàn cảnh: `references/dan-canh.md`. Khi viết caption: `references/caption.md`. Gặp lỗi: `references/loi-hay-gap.md`.
+Đọc trước: `cai-dat.json` (chế độ làm video và dạng long/short, xem mục "Cài đặt"), `kenh.md` (kênh nói với ai, lời hứa, cách kết, hashtag). Ví dụ có thật: `examples/` (10 video mẫu theo ngành, danh sách ở `examples/README.md`): trước khi viết script.json, objects.json, scenes.json thì đọc 1–2 mẫu gần chủ đề nhất. Khi viết kịch bản: `references/kich-ban.md`. Khi chấm: `references/cham.md`. Khi dàn cảnh: `references/dan-canh.md`. Khi viết caption: `references/caption.md`. Gặp lỗi: `references/loi-hay-gap.md`.
 
 ## Lần đầu dùng (chưa có `kenh.md`, hoặc thiếu `.claude/skills/sketchcast/scripts/node_modules`)
 Làm lần lượt từng bước; xong mỗi bước báo ngắn cho người dùng (✓ hoặc cần họ làm gì).
-1. Kiểm tra máy có đủ: `node -v` (cần 18 trở lên), `ffmpeg -version`, `python --version` (3.10 trở lên) và `python -c "import faster_whisper, librosa"`. Thiếu gì thì chỉ cho người dùng cài (Windows: `winget install OpenJS.NodeJS.LTS Gyan.FFmpeg Python.Python.3.12`; Mac: `brew install node ffmpeg python`; gói Python: `pip install faster-whisper librosa numpy`). Được phép thì chạy giúp họ.
+1. Kiểm tra máy có đủ: `node -v` (cần 18 trở lên), `ffmpeg -version`. Chỉ chế độ `ai` mới cần thêm `python --version` (3.10 trở lên) và `python -c "import faster_whisper, librosa"`; chế độ `tu-lieu` thì bỏ qua Python. Thiếu gì thì chỉ cho người dùng cài (Windows: `winget install OpenJS.NodeJS.LTS Gyan.FFmpeg Python.Python.3.12`; Mac: `brew install node ffmpeg python`; gói Python: `pip install faster-whisper librosa numpy`). Được phép thì chạy giúp họ.
 2. Từ thư mục kênh: `node .claude/skills/sketchcast/scripts/init-channel.mjs` (cài gói cho các script, tạo `kenh.md`, `.env`; không ghi đè thứ đã có).
-3. Khoá kie.ai (vẽ hình, đọc giọng, tạo nhạc đều chạy qua kie.ai). `.env` đã có khoá thì bỏ qua bước này. Chưa có thì hỏi người dùng đã có tài khoản kie.ai chưa:
+3. Khoá kie.ai (vẽ hình, đọc giọng, tạo nhạc đều chạy qua kie.ai). `.env` đã có khoá, hoặc `cai-dat.json` để `"che_do": "tu-lieu"` (người dùng tự có ảnh, giọng, srt), thì bỏ qua bước này. Chưa có thì hỏi người dùng đã có tài khoản kie.ai chưa:
    - **Chưa có:** hướng dẫn từng bước: vào https://kie.ai, bấm đăng ký (dùng tài khoản Google cho nhanh), nạp credit ở mục Billing (video 30 giây tốn khoảng 30–50 credit), rồi vào https://kie.ai/api-key bấm tạo khoá và chép lại.
    - **Có rồi:** lấy khoá ở https://kie.ai/api-key.
    - Rồi nhờ họ mở file `.env` trong thư mục này, dán khoá vào sau `KIE_API_KEY=` và lưu lại (mở bằng Notepad hoặc bất kỳ trình soạn chữ nào). Nếu họ dán khoá vào khung chat thì ghi giúp vào `.env`, đừng nhắc lại khoá trong câu trả lời. Không đọc khoá ra màn hình.
 4. Hỏi người dùng vài câu ngắn rồi điền `kenh.md`: tên kênh, nói chuyện với ai, đăng ở đâu, muốn kết video thế nào. Muốn đổi màu, chữ, kiểu bút thì sửa `brand/style.json` (xem `references/dan-canh.md`).
 5. Dựng thử video mẫu, không tốn credit, để chắc máy đã chạy được: từ thư mục kênh chép `.claude/skills/sketchcast/examples/ban-hang` sang `videos/thu-mau`, rồi trong `videos/thu-mau`: `node ../../.claude/skills/sketchcast/scripts/compose.mjs` → `npx hyperframes render -f 30 -o renders/raw.mp4 --quiet` → `node ../../.claude/skills/sketchcast/scripts/master.mjs renders/raw.mp4 renders/thu-mau.mp4 1.5 --sfx .work/sfx.json`. Ra `renders/thu-mau.mp4` (khoảng 27 giây) là xong; mở cho người dùng xem. Lỗi thì sửa theo thông báo (thường do thiếu ffmpeg hoặc chưa cài gói).
 6. Nhạc nền (không bắt buộc): chép một bài mp3 họ có quyền dùng vào `brand/music/nhac-kenh.mp3`, hoặc tạo bằng AI (`node .claude/skills/sketchcast/scripts/setup-brand.mjs` từ thư mục kênh, khoảng 12 credit, chỉ chạy khi họ đồng ý).
-7. Báo người dùng đã sẵn sàng, gợi ý câu đầu tiên ("Làm video về <chủ đề>"), và dặn: lần sau mở Claude Code ở đúng thư mục này.
+7. Báo người dùng đã sẵn sàng, gợi ý câu đầu tiên (chế độ `tu-lieu`: "Làm video từ tư liệu trong videos/<thư mục>"; chế độ `ai`: "Làm video về <chủ đề>"), và dặn: lần sau mở Claude Code ở đúng thư mục này.
 
-## 0. Chủ đề và thư mục
+## Cài đặt (`cai-dat.json` ở thư mục kênh)
+| Khoá | Giá trị | Ý nghĩa |
+|---|---|---|
+| `che_do` | `tu-lieu` (mặc định) / `ai` | `tu-lieu`: người dùng tự chuẩn bị ảnh + giọng đọc full + file srt, không tốn credit → làm theo mục "Chế độ tư liệu có sẵn". `ai`: làm từ chủ đề như mục 0–9 (tốn credit kie.ai). |
+| `dang_video` | `long` (mặc định) / `short` | `long`: ngang 16:9, 1920×1080. `short`: dọc 9:16, 1080×1920 (Shorts, Reels, TikTok). Chế độ `ai` + `short` = chỉ làm Reel (mục 7, "Chỉ làm Reel"). |
+| `hieu_ung_anh` | `ve` / `hien` / `bat` | Cách mỗi ảnh xuất hiện (chế độ `tu-lieu`): nét mực vẽ dần rồi hiện màu / hiện dần / bật vào. Ảnh chụp, ảnh nhiều màu tối thì `hien` đẹp hơn `ve`. |
+| `phu_de` | `true` / `false` | In phụ đề từ file srt lên hình hay không. |
+| `nhac_nen` | `true` / `false` | Lót `brand/music/nhac-kenh.mp3` (nếu có). |
+| `may_quay_day_nhe` | `true` / `false` | Khung đẩy vào thật chậm trên mỗi ảnh. |
+| `giay_ve_toi_da` | số giây | Hiệu ứng `ve`: vẽ xong mỗi ảnh trong tối đa bấy nhiêu giây. |
+Người dùng nói "đổi sang short", "làm bản dọc", "tắt phụ đề"... thì sửa đúng khoá trong file này (giữ các dòng ghi chú `_...`). Muốn một lần khác cài đặt thì thêm `--short` / `--long` vào lệnh, không cần sửa file.
+
+## Chế độ tư liệu có sẵn (ảnh + giọng + srt của người dùng, không tốn credit)
+Không tìm hiểu, không viết kịch bản, không gọi kie.ai. Người dùng chuẩn bị:
+```
+videos/<ngày>-<tên>/tu-lieu/
+  anh/          ảnh theo thứ tự tên file: 01.png, 02.jpg, ... (đặt tên có số đứng đầu, 01 02 ... 10 11)
+  giong.mp3     MỘT file giọng đọc đầy đủ (mp3, wav, m4a...)
+  phu-de.srt    MỘT file phụ đề khớp với file giọng đó
+  ghep-anh.txt  (không bắt buộc) mỗi dòng "<tên ảnh> <số thứ tự câu phụ đề mà ảnh bắt đầu>", ví dụ "05.png 23"
+```
+- Người dùng chỉ đưa đường dẫn thư mục bất kỳ trên máy (ví dụ `D:\video\bai-1`) → tạo `videos/<ngày hôm nay>-<slug>/tu-lieu/` và chép tư liệu vào đúng chỗ (ảnh vào `anh/`). Không di chuyển hay xoá file gốc của họ.
+- Ảnh khớp với lời thế nào: có `ghep-anh.txt` thì theo file đó; số ảnh = số dòng phụ đề thì mỗi ảnh một dòng; còn lại thì chia đều các ảnh theo thời lượng giọng, mỗi lần đổi ảnh rơi đúng đầu một câu phụ đề. Người dùng muốn ảnh đổi đúng câu nào thì giúp họ viết `ghep-anh.txt` (đọc file srt, hỏi ảnh nào đi với ý nào).
+- Chạy từ thư mục kênh (một lệnh làm hết: dựng project, chuyển ảnh và giọng, dàn cảnh, xuất video, nhạc nền):
+```
+node .claude/skills/sketchcast/scripts/tu-lieu.mjs videos/<dir>            (theo cai-dat.json)
+node .claude/skills/sketchcast/scripts/tu-lieu.mjs videos/<dir> --short    (lần này làm dọc)
+node .claude/skills/sketchcast/scripts/tu-lieu.mjs videos/<dir> --chuan-bi (chỉ chuẩn bị, chưa xuất: xem thử bằng npx hyperframes preview trong thư mục video)
+```
+  Ra `videos/<dir>/renders/<tên>.mp4` (bản short: `<tên>-short.mp4`) và ảnh bìa `.jpg` cùng tên. Video dài khoảng 2 phút xuất cho mỗi phút video: chạy nền.
+- Kiểm tra: trích 4–6 khung hình (`ffmpeg -ss <giây> -i <video> -frames:v 1 ...`) xem ảnh đúng thứ tự, không bị cắt, phụ đề đọc được. Lỗi thì đọc dòng `LỖI:` và giải thích bằng lời dễ hiểu (thiếu file, 2 file giọng, srt sai định dạng...).
+- Sửa sau đó: đổi ảnh / giọng / srt trong `tu-lieu/` rồi chạy lại cùng lệnh (ảnh không đổi thì không xử lý lại). Muốn tinh chỉnh một cảnh (to hơn, thêm chữ, khoanh tròn) thì chạy `--chuan-bi`, sửa `scenes.json` theo `references/dan-canh.md` (chú ý: chạy lại `tu-lieu.mjs` sẽ ghi đè scenes.json), rồi `node <sk>/scripts/compose.mjs` → render → master như mục 6.
+- Báo người dùng: đường dẫn video + ảnh bìa, chi phí 0 credit, và nhờ họ xem lại chỗ đổi ảnh có khớp lời không.
+
+## 0. Chủ đề và thư mục (chế độ `ai`)
 - Chủ đề do người dùng nêu. Thư mục: dòng của chủ đề đó trong bảng "Đã làm" của `kenh.md`; chưa có thì tạo `videos/<ngày hôm nay>-<slug>/` và thêm một dòng vào bảng.
 - Chưa có `research.md` → tìm hiểu chủ đề trước (tìm trên web, đọc nguồn gốc: báo lớn, cơ quan nhà nước, nghiên cứu). Ghi `research.md` gồm: **một ý mang về** (một câu), các dữ kiện (mỗi dòng một dữ kiện kèm nguồn, ngày, link), chuyện hoặc ví dụ cụ thể dùng được, và mục **phải kiểm lại trước khi đăng** (tin đang diễn biến, điều chưa chắc). Không viết kịch bản khi chưa có nguồn.
 - research.md có mục "phải kiểm lại trước khi đăng" → kiểm lại ngay, trước khi viết.
