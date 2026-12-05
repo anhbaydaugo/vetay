@@ -52,6 +52,7 @@ videos/<ngày>-<tên>/tu-lieu/
 ```
 node .claude/skills/sketchcast/scripts/tu-lieu.mjs videos/<dir>            (theo cai-dat.json)
 node .claude/skills/sketchcast/scripts/tu-lieu.mjs videos/<dir> --short    (lần này làm dọc)
+node .claude/skills/sketchcast/scripts/tu-lieu.mjs videos/<dir> --khong-phu-de (lần này không in phụ đề, ví dụ ảnh có chữ ở đáy; --phu-de để bật)
 node .claude/skills/sketchcast/scripts/tu-lieu.mjs videos/<dir> --chuan-bi (chỉ chuẩn bị, chưa xuất: xem thử bằng npx hyperframes preview trong thư mục video)
 ```
   Ra `videos/<dir>/renders/<tên>.mp4` (bản short: `<tên>-short.mp4`) và ảnh bìa `.jpg` cùng tên. Video dài khoảng 2 phút xuất cho mỗi phút video: chạy nền.

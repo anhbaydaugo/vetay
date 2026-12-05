@@ -53,7 +53,7 @@
   "rewind": "rewind.mp3"
  },
  "sfxGain": {
-  "scribble": -22,
+  "scribble": -28,
   "whoosh": false,
   "pop": -9,
   "mark": -15,
@@ -81,15 +81,16 @@
   "style": "warm upbeat acoustic and light electronic, 100 bpm, soft drums, bright plucked guitar and piano, friendly and curious, steady energy, leaves room for a voice-over"
  },
  "pen": {
-  "type": "spark",
+  "type": "hand",
   "size": 46,
   "color": "#c9a24a",
-  "note": "đốm sáng dẫn đường vẽ nét mực; đổi \"type\" thành \"hand\" để dùng bàn tay cầm bút dạ"
+  "shadow": "none",
+  "note": "mặc định: bàn tay cầm bút dạ (\"hand\"), không đổ bóng; đổi \"type\" thành \"spark\" để dùng đốm sáng dẫn đường (size, color chỉ dùng cho spark); muốn bàn tay có bóng thì đặt \"shadow\": \"drop-shadow(-10px 14px 14px rgba(0,0,0,0.22))\""
  },
  "grain": false,
  "rules": "Mặc định: nền trắng, không hiện tên kênh trên hình, phụ đề một màu (màu chủ đạo). Sửa tuỳ ý cho hợp kênh của bạn.",
  "highlight": "#c9a24a",
  "textScale": 0.74,
  "keywordSfx": "ding",
- "sfxNote": "Âm thanh hiệu ứng: brand/sfx/ của kênh (nếu có), không có thì dùng bộ đi kèm skill. Thêm \"sfx\": \"<tên>\" vào một món trong scenes.json để phát tiếng khi món đó hiện ra. Tắt một âm: đặt giá trị của nó trong \"sfxGain\" thành false (mặc định tắt whoosh = tiếng chuyển cảnh). Tiếng bút vẽ \"scribble\" -22 dB (nhỏ bằng một nửa mức cũ -16). Âm nhấn từ khoá (chế độ tư liệu, file tu-lieu/tu-khoa.txt) dùng âm \"keywordSfx\"."
+ "sfxNote": "Âm thanh hiệu ứng: brand/sfx/ của kênh (nếu có), không có thì dùng bộ đi kèm skill. Thêm \"sfx\": \"<tên>\" vào một món trong scenes.json để phát tiếng khi món đó hiện ra. Tắt một âm: đặt giá trị của nó trong \"sfxGain\" thành false (mặc định tắt whoosh = tiếng chuyển cảnh). Tiếng bút vẽ \"scribble\" -28 dB (giảm hai lần, mỗi lần một nửa: -16 → -22 → -28). Âm nhấn từ khoá (chế độ tư liệu, file tu-lieu/tu-khoa.txt) dùng âm \"keywordSfx\"."
 }

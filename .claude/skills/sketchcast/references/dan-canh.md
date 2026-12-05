@@ -4,7 +4,7 @@ Thông số giao diện (màu, chữ, loại giấy, âm thanh, nhạc) nằm tr
 
 ## Phong cách
 - Vẽ tay pastel: viền mực hơi run, tô pastel phẳng, không bóng đổ, nền giấy. Cảm giác **cuốn sổ tay của người đi khám phá**.
-- Mỗi cảnh ghép từ **đồ vật rời** (AI vẽ, nền trong suốt) + **chữ viết tay do code viết** (luôn đúng dấu) + mũi tên. Một **đốm sáng dẫn đường** (màu nhấn) chạy theo đầu nét mực, vẽ từng thứ đúng lúc giọng nói nhắc tới. Đổi sang bàn tay cầm bút dạ: `brand/style.json` → `pen.type: "hand"`.
+- Mỗi cảnh ghép từ **đồ vật rời** (AI vẽ, nền trong suốt) + **chữ viết tay do code viết** (luôn đúng dấu) + mũi tên. Một **bàn tay cầm bút dạ** (mặc định, không đổ bóng) chạy theo đầu nét mực, vẽ từng thứ đúng lúc giọng nói nhắc tới. Đổi sang đốm sáng dẫn đường: `brand/style.json` → `pen.type: "spark"`.
 - **Mặc định: nền trắng; không hiện tên kênh trong video; phụ đề một màu cố định** (màu chủ đạo, `caption.color` trong `brand/style.json`, không đổi màu theo chữ đang đọc).
 - Chữ trên hình và phụ đề không có dấu chấm, dấu phẩy cuối dòng (phụ đề tự bỏ, chữ `text` thì đừng viết dấu chấm).
 - Màu nhấn (`accent`) chỉ dùng cho: phụ đề, vòng khoanh, gạch chân, dạ quang, số đếm, số năm, chặng đang kể.

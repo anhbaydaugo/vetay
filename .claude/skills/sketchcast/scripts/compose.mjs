@@ -517,8 +517,8 @@ for (const sc of scenes) {
 
   // page transition (a new sheet slides in; the old one drifts left and dims)
   if (sc.i > 0) {
-    tw.unshift(`tl.set("#${id}-page",{x:${W + 40}},0);`);
-    tw.push(`tl.fromTo("#${id}-page",{x:${W + 40}},{x:0,duration:${TRANS},ease:"power3.inOut"},${r3(sc.start)});`);
+    tw.unshift(`tl.set("#${id}-page",{x:${W + 120}},0);`);
+    tw.push(`tl.fromTo("#${id}-page",{x:${W + 120}},{x:0,duration:${TRANS},ease:"power3.inOut"},${r3(sc.start)});`);
     const prev = scenes[sc.i - 1].id;
     tw.push(`tl.to("#${prev}-page",{x:${-W * 0.18},duration:${TRANS},ease:"power3.inOut"},${r3(sc.start)});`);
     tw.push(`tl.to("#${prev}-dim",{opacity:0.35,duration:${TRANS},ease:"power1.in"},${r3(sc.start)});`);
@@ -699,7 +699,7 @@ const html = `<!doctype html>
         ? `#frame { position: absolute; left: 0; top: ${VY}px; width: 1080px; height: ${r1(H * VS)}px; overflow: hidden; border-top: 3px solid ${PLAIN.text}22; border-bottom: 3px solid ${PLAIN.text}22; }
       #stage { position: absolute; left: ${r1(VX)}px; top: 0; width: ${W}px; height: ${H}px; transform: scale(${VS}); transform-origin: 0 0; }`
         : `#stage { position: absolute; left: 0; top: 0; width: ${W}px; height: ${H}px; }`}
-      .page { position: absolute; inset: 0; overflow: hidden; box-shadow: -24px 0 50px rgba(20, 15, 30, 0.25); }
+      .page { position: absolute; inset: 0; overflow: hidden; box-shadow: ${S.pageShadow || "none"}; }
       .grain { position: absolute; inset: 0; background-image: ${GRAIN}; pointer-events: none; z-index: 1; }
       .vig { position: absolute; inset: 0; background: radial-gradient(ellipse at center, rgba(0,0,0,0) 55%, rgba(90,60,20,0.22) 100%); pointer-events: none; z-index: 2; }
       .cam { position: absolute; left: 0; top: 0; width: ${W}px; height: ${H}px; transform-origin: 0 0; z-index: 3; }
@@ -720,7 +720,7 @@ const html = `<!doctype html>
       .marks path { fill: none; stroke: ${MARK || "none"}; stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; opacity: 0.9; }
       .marks path.hl { stroke-width: 40; opacity: 0.4; mix-blend-mode: multiply; stroke: ${S.highlight || MARK || "none"}; }
       .hand { position: absolute; left: 0; top: 0; z-index: 950; pointer-events: none; }
-      .hand img { display: block; filter: drop-shadow(-10px 14px 14px rgba(0,0,0,0.22)); }
+      .hand img { display: block; filter: ${PEN.shadow || "none"}; }
       .hand .spark { position: absolute; width: ${PEN.size}px; height: ${PEN.size}px; left: ${-PEN.size / 2}px; top: ${-PEN.size / 2}px; border-radius: 50%;
         background: radial-gradient(circle, #ffffff 0 20%, ${PENC} 38%, ${PENC}66 58%, ${PENC}00 72%); }
       .hand .halo { position: absolute; width: ${PEN.size * 3.2}px; height: ${PEN.size * 3.2}px; left: ${-PEN.size * 1.6}px; top: ${-PEN.size * 1.6}px; border-radius: 50%;

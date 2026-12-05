@@ -34,6 +34,8 @@ const setFile = path.join(channel, "cai-dat.json");
 const SET = { ...DEF, ...(fs.existsSync(setFile) ? JSON.parse(fs.readFileSync(setFile, "utf8")) : {}) };
 if (argv.includes("--short")) SET.dang_video = "short";
 if (argv.includes("--long")) SET.dang_video = "long";
+if (argv.includes("--khong-phu-de")) SET.phu_de = false;
+if (argv.includes("--phu-de")) SET.phu_de = true;
 const SHORT = /^(short|ngan|ngắn|doc|dọc|9:16)$/i.test(String(SET.dang_video));
 const W = SHORT ? 1080 : 1920, H = SHORT ? 1920 : 1080;
 say(`cài đặt: ${SHORT ? "SHORT (dọc 9:16, 1080x1920)" : "LONG (ngang 16:9, 1920x1080)"} · hiệu ứng ảnh: ${SET.hieu_ung_anh} · phụ đề: ${SET.phu_de ? "có" : "không"} · nhạc nền: ${SET.nhac_nen ? "có" : "không"}`);

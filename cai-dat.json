@@ -10,7 +10,7 @@
  "hieu_ung_anh": "ve",
  "_hieu_ung_anh": "ve = nét mực vẽ dần rồi hiện màu (hợp ảnh vẽ tay, nền trắng) · hien = ảnh hiện dần (hợp ảnh chụp, ảnh màu) · bat = ảnh bật vào",
 
- "phu_de": true,
+ "phu_de": false,
  "_phu_de": "true = in phụ đề từ file srt lên video · false = không in (ví dụ khi bạn tải file srt lên YouTube riêng)",
 
  "nhac_nen": true,
